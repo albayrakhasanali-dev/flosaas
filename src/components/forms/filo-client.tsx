@@ -258,16 +258,14 @@ export default function FiloClient() {
               <span className="sm:hidden">{exporting ? "..." : "Excel"}</span>
             </button>
           )}
-          {isAdminRole && (
-            <button
-              onClick={() => router.push("/arac/new")}
-              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-3 sm:px-4 py-2.5 rounded-lg text-sm font-medium transition-colors"
-            >
-              <Plus size={16} />
-              <span className="hidden sm:inline">Yeni Arac</span>
-              <span className="sm:hidden">Yeni</span>
-            </button>
-          )}
+          <button
+            onClick={() => router.push("/arac/new")}
+            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-3 sm:px-4 py-2.5 rounded-lg text-sm font-medium transition-colors"
+          >
+            <Plus size={16} />
+            <span className="hidden sm:inline">Yeni Arac</span>
+            <span className="sm:hidden">Yeni</span>
+          </button>
         </div>
       </div>
 

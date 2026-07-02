@@ -150,6 +150,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Gecersiz rol" }, { status: 400 });
     }
 
+    // Personel MUST have at least one lokasyon; otherwise they can neither see
+    // nor create any records (buildWhereClause returns {id:-1} for empty scope).
+    if (body.role === "personel") {
+      const lokIds = Array.isArray(body.lokasyonIds) ? body.lokasyonIds : [];
+      if (lokIds.length === 0) {
+        return NextResponse.json(
+          { error: "Personel icin en az bir lokasyon secilmelidir" },
+          { status: 400 }
+        );
+      }
+    }
+
     // Check email uniqueness
     const existing = await prisma.user.findUnique({
       where: { email: body.email },

@@ -1,15 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { getCurrentUser, buildWhereClause, isAdmin } from "@/lib/rbac";
+import { getCurrentUser, buildWhereClause } from "@/lib/rbac";
 
-// POST - Upload a document for a vehicle
+// POST - Upload a document for a vehicle. Personel may upload for vehicles in
+// their lokasyon; vehicle-scope is enforced below via buildWhereClause.
 export async function POST(request: NextRequest) {
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  if (!isAdmin(user)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   try {

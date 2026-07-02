@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { getCurrentUser, buildWhereClause, isAdmin } from "@/lib/rbac";
+import { getCurrentUser, buildWhereClause, isAdmin, canAssignLokasyon } from "@/lib/rbac";
 import { enrichAracWithComputed } from "@/lib/utils";
 
 function parseId(raw: string): number | null {
@@ -46,10 +46,19 @@ export async function PUT(
   });
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  // Only admin can edit vehicles
-  if (!isAdmin(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-
   const body = await req.json();
+
+  // RBAC: personel may edit vehicles in their lokasyon (scope checked above) but
+  // cannot move a vehicle to a lokasyon they don't belong to. Admin: any lokasyon.
+  if (body.lokasyonId !== undefined) {
+    const newLokasyonId = body.lokasyonId ? Number(body.lokasyonId) : null;
+    if (!canAssignLokasyon(user, newLokasyonId)) {
+      return NextResponse.json(
+        { error: "Bu lokasyona arac tasima yetkiniz yok." },
+        { status: 403 }
+      );
+    }
+  }
 
   const updateData: Record<string, unknown> = {
     durumId: body.durumId,

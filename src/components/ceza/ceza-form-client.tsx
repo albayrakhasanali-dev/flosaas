@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { ArrowLeft, Save, Trash2, FileText, Upload, X, Download } from "lucide-react";
 
 interface AracOption {
@@ -82,6 +83,8 @@ const formatDateForInput = (dateStr: string | null) => {
 
 export default function CezaFormClient({ cezaId }: { cezaId?: string }) {
   const router = useRouter();
+  const { data: session } = useSession();
+  const isAdminRole = (session?.user as Record<string, unknown>)?.role === "admin";
   const isNew = !cezaId || cezaId === "new";
   const [form, setForm] = useState<CezaData>(emptyCeza);
   const [loading, setLoading] = useState(!isNew);
@@ -302,7 +305,7 @@ export default function CezaFormClient({ cezaId }: { cezaId?: string }) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {!isNew && (
+          {!isNew && isAdminRole && (
             <button
               onClick={handleDelete}
               className="flex items-center gap-2 px-4 py-2.5 border border-red-200 text-red-600 hover:bg-red-50 rounded-lg text-sm transition-colors"
@@ -711,18 +714,20 @@ export default function CezaFormClient({ cezaId }: { cezaId?: string }) {
                         >
                           <Download size={14} />
                         </a>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (!confirm("Bu belgeyi silmek istediginize emin misiniz?")) return;
-                            const res = await fetch(`/api/belgeler/${b.id}`, { method: "DELETE" });
-                            if (res.ok) setBelgeler((prev) => prev.filter((d) => d.id !== b.id));
-                          }}
-                          className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
-                          title="Sil"
-                        >
-                          <X size={14} />
-                        </button>
+                        {isAdminRole && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!confirm("Bu belgeyi silmek istediginize emin misiniz?")) return;
+                              const res = await fetch(`/api/belgeler/${b.id}`, { method: "DELETE" });
+                              if (res.ok) setBelgeler((prev) => prev.filter((d) => d.id !== b.id));
+                            }}
+                            className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
+                            title="Sil"
+                          >
+                            <X size={14} />
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { getCurrentUser, buildWhereClause, isAdmin } from "@/lib/rbac";
+import { getCurrentUser, buildWhereClause } from "@/lib/rbac";
 
 // GET - List all yapilacaklar with filters
 export async function GET(req: NextRequest) {
@@ -118,11 +118,12 @@ export async function GET(req: NextRequest) {
   });
 }
 
-// POST - Create a new yapilacak
+// POST - Create a new yapilacak. Personel may create tasks; if a vehicle is
+// attached it must be within their lokasyon (scope enforced below). General
+// tasks (no vehicle) are allowed for everyone.
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!isAdmin(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   try {
     const body = await req.json();
@@ -134,10 +135,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Check vehicle exists if provided
+    // Check vehicle exists AND is accessible by the user if provided
     if (body.aracId) {
-      const arac = await prisma.t_Arac_Master.findUnique({
-        where: { id: parseInt(body.aracId) },
+      const arac = await prisma.t_Arac_Master.findFirst({
+        where: { id: parseInt(body.aracId), ...buildWhereClause(user) },
+        select: { id: true },
       });
       if (!arac) {
         return NextResponse.json({ error: "Arac bulunamadi" }, { status: 404 });

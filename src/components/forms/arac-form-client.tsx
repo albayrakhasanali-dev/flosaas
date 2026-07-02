@@ -446,12 +446,20 @@ export default function AracFormClient({ aracId }: { aracId: string }) {
     }
   };
 
+  // Personel can now create/edit vehicles within their lokasyon, so form fields
+  // are editable for everyone. (Plaka stays locked on edit via disabled={!isNew},
+  // and lookup add/delete + delete/sell actions remain admin-only below.)
   const isFieldDisabled = (field: string): boolean => {
     void field;
-    if (isNew) return false;
-    if (isPersonel) return true;
     return false;
   };
+
+  // For personel, restrict the lokasyon dropdown to their own lokasyonlar so they
+  // cannot pick a location the server would reject (canAssignLokasyon).
+  const userLokasyonIds = ((session?.user as Record<string, unknown>)?.lokasyonIds as number[]) || [];
+  const lokasyonOptions = isPersonel && lookups
+    ? lookups.lokasyonlar.filter((l) => userLokasyonIds.includes(l.id))
+    : lookups?.lokasyonlar ?? [];
 
   if (loading) {
     return (
@@ -500,16 +508,14 @@ export default function AracFormClient({ aracId }: { aracId: string }) {
               Sil
             </button>
           )}
-          {!isPersonel && (
-            <button
-              onClick={handleSave}
-              disabled={saving}
-              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg text-sm font-medium disabled:opacity-50"
-            >
-              <Save size={16} />
-              {saving ? "Kaydediliyor..." : "Kaydet"}
-            </button>
-          )}
+          <button
+            onClick={handleSave}
+            disabled={saving}
+            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg text-sm font-medium disabled:opacity-50"
+          >
+            <Save size={16} />
+            {saving ? "Kaydediliyor..." : "Kaydet"}
+          </button>
         </div>
       </div>
 
@@ -697,7 +703,7 @@ export default function AracFormClient({ aracId }: { aracId: string }) {
                 <div className="flex gap-1.5">
                   <select value={form.lokasyonId || ""} onChange={(e) => updateField("lokasyonId", e.target.value ? Number(e.target.value) : null)} disabled={isFieldDisabled("lokasyonId")} className="flex-1 min-w-0 px-3 py-2 border border-slate-300 rounded-lg text-sm disabled:bg-slate-50">
                     <option value="">Seciniz</option>
-                    {lookups?.lokasyonlar.map((l) => <option key={l.id} value={l.id}>{l.lokasyonAdi}</option>)}
+                    {lokasyonOptions.map((l) => <option key={l.id} value={l.id}>{l.lokasyonAdi}</option>)}
                   </select>
                   {!isPersonel && (
                     <>
@@ -899,7 +905,7 @@ export default function AracFormClient({ aracId }: { aracId: string }) {
                 </p>
               </div>
               {/* Takip Gereklilikleri */}
-              {!isNew && !isPersonel && (
+              {!isNew && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                   <div className={`flex items-center justify-between p-3 rounded-lg border ${form.muayeneGerekli ? "bg-green-50 border-green-200" : "bg-slate-50 border-slate-200"}`}>
                     <div>

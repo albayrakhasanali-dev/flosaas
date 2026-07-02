@@ -31,10 +31,25 @@ export function isAdmin(user: SessionUser): boolean {
   return user.role === "admin";
 }
 
-// Personel can only edit muayene and sigorta modules
-export function canEditModule(user: SessionUser, module: "muayene" | "sigorta" | "other"): boolean {
+/**
+ * Yetki modeli:
+ * - admin: her sey (ekle/duzenle/sil, tum lokasyonlar, yonetim ekranlari).
+ * - personel: kendi atandigi lokasyon(lar) kapsamindaki TUM veri modullerinde
+ *   (muayene, sigorta, ceza, yapilacak, arac, belge) kayit EKLEYIP DUZENLEYEBILIR;
+ *   ancak hicbir kaydi SILEMEZ ve yonetim ekranlarina (kullanici/lokasyon/sirket/
+ *   mail ayarlari + arac satis/geri alma) erisemez.
+ *
+ * Ekleme/duzenleme icin kapsam kontrolu findAccessibleVehicle / buildWhereClause
+ * (arac uzerinden) ile yapilir. Silme her modulde admin'e ozeldir; DELETE
+ * handler'lari dogrudan isAdmin(user) ile korunur.
+ *
+ * Personel bir araci yalnizca kendi lokasyonlarindan birine yerlestirebilir veya
+ * tasiyabilir; admin herhangi bir lokasyonu (veya bos) atayabilir.
+ */
+export function canAssignLokasyon(user: SessionUser, lokasyonId: number | null | undefined): boolean {
   if (user.role === "admin") return true;
-  return module === "muayene" || module === "sigorta";
+  if (lokasyonId == null) return false;
+  return (user.lokasyonIds || []).includes(lokasyonId);
 }
 
 /**

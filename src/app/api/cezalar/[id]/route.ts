@@ -55,10 +55,8 @@ export async function PUT(
   const parsedId = parseInt(id);
   if (isNaN(parsedId)) return NextResponse.json({ error: "Gecersiz ID" }, { status: 400 });
 
-  // Only admin can update cezalar
-  if (!isAdmin(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-
-  // RBAC: check user can access the ceza's vehicle
+  // RBAC: personel can update cezalar for vehicles in their lokasyon; scope is
+  // enforced by validateCezaAccess (returns null -> 404 when out of scope).
   const existing = await validateCezaAccess(parsedId, user);
   if (!existing) return NextResponse.json({ error: "Ceza bulunamadi" }, { status: 404 });
 

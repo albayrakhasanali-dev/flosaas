@@ -85,6 +85,19 @@ export async function PUT(
       }
     }
 
+    // Personel MUST keep at least one lokasyon (empty scope = no access at all).
+    const effectiveRole = body.role !== undefined ? body.role : existing.role;
+    if (
+      effectiveRole === "personel" &&
+      Array.isArray(body.lokasyonIds) &&
+      body.lokasyonIds.length === 0
+    ) {
+      return NextResponse.json(
+        { error: "Personel icin en az bir lokasyon secilmelidir" },
+        { status: 400 }
+      );
+    }
+
     // Build update data
     const updateData: Record<string, unknown> = {};
     if (body.email !== undefined) updateData.email = body.email;
